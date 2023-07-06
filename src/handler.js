@@ -2,6 +2,7 @@ const sequelize = require('../dbconfig/Db');
 const { userSchema } = require('../validation/userSchema.js');
 const bcrypt = require('bcrypt');
 const dotenv = require('dotenv');
+const { createToken, validateToken } = require('../auth/jwt')
 
 dotenv.config({
     path: '../.env'
@@ -66,10 +67,48 @@ const userRegister = async (request, h) => {
 const userLogin = async (request, h) => {
     const { username, email, password } = request.payload
 
-    const hashPassword = await bcrypt.compare(password, hashPassword)
+    const [data] = await sequelize.query('SELECT * FROM users WHERE username = ? AND email = ?', {
+        replacements: [username, email]
+    })
 
+    //if data was undifined
+    if (!data[0]) {
+        const response = h.response({
+            status: 'fail',
+            message: 'Gagal Menampilkan user Users, Username atau email salah ',
+        })
+        response.code(403);
+        return response
+    }
+
+    //Password validation
+    const isValid = await bcrypt.compare(password, data[0].password)
+
+    if (!isValid) {
+        const response = h.response({
+            status: 'fail',
+            message: 'Gagal Menampilkan user Users, Password salah ',
+        })
+        response.code(403);
+        return response
+    }
+
+    const accessToken = createToken(data)
+    const response = h.response({
+        status: 'success',
+        messages: 'Login Berhasil',
+        data: {
+            id: data[0].id,
+            username: data[0].username,
+            email: data[0].email,
+            jwt: accessToken,
+        },
+
+    })
+    response.code(200)
+    return response
 }
 
 module.exports = {
-    getAllUser, userRegister
+    getAllUser, userRegister, userLogin
 }
