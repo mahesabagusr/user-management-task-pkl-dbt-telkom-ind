@@ -1,10 +1,14 @@
 const { getAllUser, userRegister, userLogin } = require('./handler')
+const { validateToken } = require('../auth/jwt')
 
 const routes = [
     {
         method: 'GET',
         path: '/users',
-        handler: getAllUser
+        handler: getAllUser,
+        config: {
+            pre: [{ method: validateToken }]
+        }
     },
     {
         method: 'POST',

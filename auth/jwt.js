@@ -10,13 +10,14 @@ const createToken = (data) => {
     return accessToken;
 }
 
-const validateToken = (token) => {
-
+const validateToken = (request, h) => {
+    const { authorization } = request.headers;
+    const token = authorization.split(' ')[1];
     try {
-        const validToken = jwt.verify(token, "my-secret-key")
-        return validToken
+        const decode = jwt.verify(token, "my-secret-key")
+        return decode;
     } catch (err) {
-        return null;
+        return new Error(err);
     }
 }
 
