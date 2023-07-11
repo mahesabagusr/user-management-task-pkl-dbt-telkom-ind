@@ -5,6 +5,9 @@ const userSchema = joi.object().keys({
     username: joi.string().required().messages({
         'string.empty': `Harap isi Username`
     }),
+    namaLengkap: joi.string().required().messages({
+        'string.empty': `Harap isi Username`
+    }),
     email: joi.string().required().messages({
         'string.empty': `Harap isi Email`,
         

@@ -2,6 +2,7 @@ const Hapi = require('@hapi/hapi');
 const routes = require('./routes')
 const sequelize = require('../dbconfig/Db')
 
+
 const init = async () => {
     const server = Hapi.server({
         host: 'localhost',
@@ -9,7 +10,7 @@ const init = async () => {
         routes: {
             cors: true
         }
-    })
+    });
 
     await sequelize.authenticate()
     

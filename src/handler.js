@@ -1,26 +1,71 @@
 const sequelize = require('../dbconfig/Db');
 const { userSchema } = require('../validation/userSchema.js');
 const bcrypt = require('bcrypt');
-const dotenv = require('dotenv');
-const { createToken, validateToken } = require('../auth/jwt')
+const jwt = require('jsonwebtoken');
+const { createToken } = require('../auth/jwt')
+require('dotenv').config({
+    path: '.env'
+});
 
-dotenv.config({
-    path: '../.env'
-})
+const updateUser = async (request, h) => {
+    const { namaLengkap } = request.payload
+    //Decode Token to get Data
+    const { authorization } = request.headers;
+    const token = authorization.split(' ')[1];
+    const decode = jwt.verify(token, process.env.SECRET_KEY);
 
-const getAllUser = async (request, h) => {
-    const [result, metadata] = await sequelize.query('SELECT * FROM users')
+    if (namaLengkap === '') {
+        const response = h.response({
+            status: 'fail',
+            message: `Gagal meng-Update Users, Harap isi Nama Lengkap`
+        })
+        response.code(400)
+        return response
+    }
+
+    const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ? WHERE id = ?', {
+        replacements: [namaLengkap, decode.id]
+    }) 
+
     const response = h.response({
         status: 'success',
-        message: 'User berhasil ditampilkan',
-        data: result,
+        messsage: 'data berhasil Di Update',
+        data: metadata
+    });
+    response.code(200);
+    return response;
+};
+
+const getUser = async (request, h) => {
+    //Decode Token to get Data
+    const { authorization } = request.headers;
+    const token = authorization.split(' ')[1];
+    const decode = jwt.verify(token, process.env.SECRET_KEY);
+
+    const [data] = await sequelize.query('SELECT * FROM users WHERE id = ?', {
+        replacements: [decode.id]
     })
-    response.code(200)
-    return response
+
+    if (!data[0]) {
+        const response = h.response({
+            status: 'fail',
+            message: 'data tidak ada, ID tidak ditemukan'
+        });
+        response.code(404);
+        return response;
+    }
+
+    const response = h.response({
+        status: 'success',
+        messsage: 'data berhasil ditemukan',
+        data: data
+    });
+    response.code(200);
+    return response;
 }
 
 const userRegister = async (request, h) => {
-    const { username, email, password } = request.payload;
+    const { username, namaLengkap, email, password } = request.payload;
     const createdAt = new Date().toISOString();
     const updatedAt = createdAt;
     const { error, value } = userSchema.validate(request.payload, { abortEarly: false });
@@ -40,6 +85,7 @@ const userRegister = async (request, h) => {
         return response
     }
 
+    // validation if error
     if (error) {
         const response = h.response({
             status: 'fail',
@@ -49,9 +95,9 @@ const userRegister = async (request, h) => {
         return response
     }
 
-    const [result, metadata] = await sequelize.query('INSERT INTO users (username, email, password, createdAt, updatedAt) VALUES (?,?,?,?,?)',
+    const [result, metadata] = await sequelize.query('INSERT INTO users (username, namaLengkap, email, password, createdAt, updatedAt) VALUES (?,?,?,?,?,?)',
         {
-            replacements: [username, email, hashPassword, createdAt, updatedAt],
+            replacements: [username, namaLengkap, email, hashPassword, createdAt, updatedAt],
         });
 
     const response = h.response({
@@ -93,13 +139,17 @@ const userLogin = async (request, h) => {
         return response
     }
 
-    const accessToken = createToken(data)
+    //Create Access Token with data entered from user
+
+    const accessToken = await createToken(data[0])
+
     const response = h.response({
         status: 'success',
         messages: 'Login Berhasil',
         data: {
             id: data[0].id,
             username: data[0].username,
+            namaLengkap: data[0].namaLengkap,
             email: data[0].email,
             jwt: accessToken,
         },
@@ -110,5 +160,5 @@ const userLogin = async (request, h) => {
 }
 
 module.exports = {
-    getAllUser, userRegister, userLogin
+    getUser, userRegister, userLogin, updateUser
 }

@@ -1,24 +1,30 @@
 const jwt = require('jsonwebtoken')
+const Boom = require('@hapi/boom')
+require('dotenv').config({
+    path: '.env'
+});
+
 
 const createToken = (data) => {
     const accessToken = jwt.sign(
         { id: data.id, username: data.username, email: data.email },
-        "my-secret-key",
+        process.env.SECRET_KEY,
         { expiresIn: '1h' }
     );
 
     return accessToken;
 }
 
-const validateToken = (request, h) => {
-    const { authorization } = request.headers;
+const validateToken = async (request, h) => {
+    const { authorization } = request.headers
     const token = authorization.split(' ')[1];
     try {
-        const decode = jwt.verify(token, "my-secret-key")
+        const decode = await jwt.verify(token, process.env.SECRET_KEY)
         return decode;
-    } catch (err) {
-        return new Error(err);
+    } catch (e) {
+        throw Boom.badRequest('Invalid token');
     }
+
 }
 
 module.exports = {
