@@ -80,7 +80,7 @@ const userRegister = async (request, h) => {
     if (emailExist[0].cnt >= 1) {
         const response = h.response({
             status: 'fail',
-            message: 'Gagal menambahkan Users, Email sudah ada ',
+            message: 'Gagal menambahkan Users, Email sudah ada ',   
         })
         response.code(409);
         return response
