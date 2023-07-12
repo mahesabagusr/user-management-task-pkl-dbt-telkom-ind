@@ -9,6 +9,7 @@ require('dotenv').config({
 
 const updateUser = async (request, h) => {
     const { namaLengkap } = request.payload
+    const updatedAt = new Date().toISOString()
     //Decode Token to get Data
     const { authorization } = request.headers;
     const token = authorization.split(' ')[1];
@@ -17,20 +18,20 @@ const updateUser = async (request, h) => {
     if (namaLengkap === '') {
         const response = h.response({
             status: 'fail',
-            message: `Gagal meng-Update Users, Harap isi Nama Lengkap`
+            message: `Gagal meng-Update Users, Mohon isi Nama Lengkap`
         })
         response.code(400)
         return response
     }
 
-    const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ? WHERE id = ?', {
-        replacements: [namaLengkap, decode.id]
-    }) 
+    const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ?, updatedAt = ? WHERE id = ?', {
+        replacements: [namaLengkap, updatedAt, decode.id]
+    })
 
     const response = h.response({
         status: 'success',
         messsage: 'data berhasil Di Update',
-        data: metadata
+        metadata: metadata
     });
     response.code(200);
     return response;
