@@ -1,4 +1,4 @@
-const { getUser, userRegister, userLogin, updateUser } = require('./handler')
+const { getUser, userRegister, userLogin, updateNamaLengkap, updatePassword } = require('./handler')
 const { validateToken } = require('../auth/jwt')
 
 const routes = [
@@ -17,15 +17,23 @@ const routes = [
         path: '/users',
         handler: getUser,
         config: {
-            pre: [{ method: validateToken } ]
+            pre: [{ method: validateToken }]
         }
     },
     {
         method: 'PUT',
-        path: '/users',
-        handler: updateUser,
+        path: '/changeFullname',
+        handler: updateNamaLengkap || updatePassword,
         config: {
-            pre: [{ method: validateToken } ]
+            pre: [{ method: validateToken }]
+        }
+    },
+    {
+        method: 'PUT',
+        path: '/changePassword',
+        handler: updatePassword,
+        config: {
+            pre: [{ method: validateToken }]
         }
     }
 ];

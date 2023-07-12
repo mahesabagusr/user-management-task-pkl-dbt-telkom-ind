@@ -3,21 +3,37 @@ const regex = /^(?=.*[a-z])(?=.*[A-Z])/
 
 const userSchema = joi.object().keys({
     username: joi.string().required().messages({
-        'string.empty': `Harap isi Username`
+        'string.empty': 'Harap isi Username'
     }),
     namaLengkap: joi.string().required().messages({
-        'string.empty': `Harap isi Nama Lengkap`
+        'string.empty': 'Harap isi Nama Lengkap'
     }),
-    email: joi.string().required().messages({
-        'string.empty': `Harap isi Email`,
-        
+    email: joi.string().email().required().messages({
+        'string.empty': 'Harap isi Email',
+
     }),
     password: joi.string().min(6).regex(regex).required().messages({
-        'string.empty': `Harap isi Password`,
-        'string.min' : 'Harap isi password minimal 6 karakter '
+        'string.empty': 'Harap isi Password',
+        'string.min': 'Harap isi password minimal 6 karakter ',
     })
-})
+});
+
+const passwordScheme = joi.object().keys({
+    password: joi.string().required().messages({
+        'string.empty': 'Harap isi Password Lama Kamu',
+    }),
+    newPassword: joi.string().min(6).regex(regex).required().messages({
+        'string.empty': 'Harap isi Password Baru Kamu',
+        'string.min': 'Harap isi password minimal 6 karakter '
+    }),
+    confirmPassword: joi.string().min(6).regex(regex).valid(joi.ref("newPassword")).required().messages({
+        'string.empty': 'Harap isi Konfirmasi Password Kamu',
+        'string.min': 'Harap isi password minimal 6 karakter ',
+        'any.only': 'Password Konfirmasi Tidak cocok '
+    })
+
+});
 
 module.exports = {
-    userSchema
+    userSchema, passwordScheme
 }

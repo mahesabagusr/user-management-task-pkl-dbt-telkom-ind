@@ -1,13 +1,73 @@
 const sequelize = require('../dbconfig/Db');
-const { userSchema } = require('../validation/userSchema.js');
+const { userSchema, passwordScheme } = require('../validation/userSchema.js');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { createToken } = require('../auth/jwt')
+const { createToken } = require('../auth/jwt');
 require('dotenv').config({
     path: '.env'
 });
 
-const updateUser = async (request, h) => {
+const updatePassword = async (request, h) => {
+    const { password, newPassword, confirmPassword } = request.payload;
+    const updatedAt = new Date().toISOString()
+    //Decode Token to get Data
+    const { authorization } = request.headers;
+    const token = authorization.split(' ')[1];
+    const decode = jwt.verify(token, process.env.SECRET_KEY);
+
+    const [data] = await sequelize.query('SELECT * FROM users WHERE id = ?', {
+        replacements: [decode.id]
+    });
+
+    const { error, value } = passwordScheme.validate(request.payload, { abortEarly: false })
+
+    if (error) {
+        const response = h.response({
+            status: 'fail',
+            message: `Gagal mengupdate Password, ${error.message}`
+        })
+        response.code(400)
+        return response
+
+    }
+
+    const isValid = await bcrypt.compare(password, data[0].password)
+
+    if (!isValid) {
+        const response = h.response({
+            status: 'fail',
+            message: `Gagal mengupdate Password, Password yang anda masukkan salah`
+        })
+        response.code(400)
+        return response
+    }
+
+    if (newPassword === password) {
+        const response = h.response({
+            status: 'fail',
+            message: `Gagal mengupdate Password, Password baru dan Password lama anda sama`
+        })
+        response.code(400)
+        return response
+    }
+
+    const hashPassword = await bcrypt.hash(newPassword, 10)
+
+    const [metadata] = await sequelize.query('UPDATE users SET password = ?, updatedAt = ? WHERE id = ?', {
+        replacements: [hashPassword, updatedAt, decode.id]
+    })
+
+    const response = h.response({
+        status: 'success',
+        messsage: 'data berhasil Di Update',
+        metadata: metadata
+    });
+    response.code(200);
+    return response;
+
+}
+
+const updateNamaLengkap = async (request, h) => {
     const { namaLengkap } = request.payload
     const updatedAt = new Date().toISOString()
     //Decode Token to get Data
@@ -18,11 +78,11 @@ const updateUser = async (request, h) => {
     if (namaLengkap === '') {
         const response = h.response({
             status: 'fail',
-            message: `Gagal meng-Update Users, Mohon isi Nama Lengkap`
+            message: `Gagal meng-Update Users, Masukkan nama Lengkap anda`
         })
         response.code(400)
         return response
-    }
+    };
 
     const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ?, updatedAt = ? WHERE id = ?', {
         replacements: [namaLengkap, updatedAt, decode.id]
@@ -45,7 +105,7 @@ const getUser = async (request, h) => {
 
     const [data] = await sequelize.query('SELECT * FROM users WHERE id = ?', {
         replacements: [decode.id]
-    })
+    });
 
     if (!data[0]) {
         const response = h.response({
@@ -54,7 +114,7 @@ const getUser = async (request, h) => {
         });
         response.code(404);
         return response;
-    }
+    };
 
     const response = h.response({
         status: 'success',
@@ -69,7 +129,7 @@ const userRegister = async (request, h) => {
     const { username, namaLengkap, email, password } = request.payload;
     const createdAt = new Date().toISOString();
     const updatedAt = createdAt;
-    const { error, value } = userSchema.validate(request.payload, { abortEarly: false });
+    const { error, value } = userSchema.validateAsync(request.payload, { abortEarly: false });
     const hashPassword = await bcrypt.hash(password, 10)
 
     //validation if Email exists
@@ -80,7 +140,7 @@ const userRegister = async (request, h) => {
     if (emailExist[0].cnt >= 1) {
         const response = h.response({
             status: 'fail',
-            message: 'Gagal menambahkan Users, Email sudah ada ',   
+            message: 'Gagal menambahkan Users, Email sudah ada ',
         })
         response.code(409);
         return response
@@ -161,5 +221,5 @@ const userLogin = async (request, h) => {
 }
 
 module.exports = {
-    getUser, userRegister, userLogin, updateUser
+    getUser, userRegister, userLogin, updateNamaLengkap, updatePassword
 }
