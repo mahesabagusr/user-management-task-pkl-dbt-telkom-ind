@@ -24,7 +24,8 @@ const passwordScheme = joi.object().keys({
     }),
     newPassword: joi.string().min(6).regex(regex).required().messages({
         'string.empty': 'Harap isi Password Baru Kamu',
-        'string.min': 'Harap isi password minimal 6 karakter '
+        'string.min': 'Harap isi password minimal 6 karakter ',
+        "string.pattern.base": "Harap isi minimal 1 huruf Besar"
     }),
     confirmPassword: joi.string().min(6).regex(regex).valid(joi.ref("newPassword")).required().messages({
         'string.empty': 'Harap isi Konfirmasi Password Kamu',
