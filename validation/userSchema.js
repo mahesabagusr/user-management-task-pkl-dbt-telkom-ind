@@ -18,7 +18,7 @@ const userSchema = joi.object().keys({
     })
 });
 
-const passwordScheme = joi.object().keys({
+const passwordSchema = joi.object().keys({
     password: joi.string().required().messages({
         'string.empty': 'Harap isi Password Lama Kamu',
     }),
@@ -35,6 +35,12 @@ const passwordScheme = joi.object().keys({
 
 });
 
+const namaLengkapShema = joi.object().keys({
+    namaLengkap: joi.string().required().messages({
+        'string.empty': 'Harap isi nama Lengkap Baru Kamu'
+    })
+})
+
 module.exports = {
-    userSchema, passwordScheme
+    userSchema, passwordSchema, namaLengkapShema
 }
