@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken')
 const Boom = require('@hapi/boom')
-const sequelize = require('../dbconfig/Db')
 require('dotenv').config({
     path: '.env'
 });
@@ -15,11 +14,10 @@ const createToken = (data) => {
     return accessToken;
 }
 
-const validateToken = async (request, h) => {
-    const { authorization } = request.headers
-    const token = authorization.split(' ')[1];
-
+const validateToken = async (req, res) => {
     try {
+        const { authorization } = req.headers
+        const token = authorization.split(' ')[1];
         const decode = await jwt.verify(token, process.env.SECRET_KEY)
         return decode;
     } catch (e) {
