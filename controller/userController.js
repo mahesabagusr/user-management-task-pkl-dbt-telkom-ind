@@ -1,9 +1,9 @@
-const { createToken } = require('../auth/jwt');
+const { createToken } = require('../helpers/jwt');
 const { userSchema, passwordSchema, namaLengkapShema } = require('../models/userSchema.js');
+const { sendMail, generateOtp } = require('../helpers/sendEmail')
 const sequelize = require('../dbconfig/Db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const Boom = require('@hapi/boom')
 const { nanoid } = require('nanoid');
 require('dotenv').config({
     path: '.env'
@@ -65,24 +65,38 @@ const userRegister = async (req, res) => {
             return response
         };
 
+        //Generate OTP and send email 
+        const { otp, expirationTime } = await generateOtp()
+        const success = sendMail(email, otp)
+
+
+        if (!success) {
+            const response = res.json({
+                status: 'fail',
+                message: 'Register Gagal, Kode verifikasi gagal dikirim ',
+            })
+            response.status(502)
+            return response
+        }
+
         //if success
         const createdAt = new Date().toISOString();
         const updatedAt = createdAt;
         const signature = nanoid(4);
         const hashPassword = await bcrypt.hash(password, 10);
 
-        const [result, metadata] = await sequelize.query('INSERT INTO users (username, namaLengkap, email, password, signature, createdAt, updatedAt) VALUES (?,?,?,?,?,?,?)',
+        const [result, metadata] = await sequelize.query('INSERT INTO users (username, namaLengkap, email, password, signature, verified, otp, expiredDate, createdAt, updatedAt) VALUES (?,?,?,?,?,?,?,?,?,?)',
             {
-                replacements: [username, namaLengkap, email, hashPassword, signature, createdAt, updatedAt],
+                replacements: [username, namaLengkap, email, hashPassword, signature, false, otp, expirationTime, createdAt, updatedAt],
             });
 
         const response = res.json({
             status: 'success',
-            message: 'Register berhasil',
-            metadata: metadata,
-        });
+            message: 'Register Berhasil, Cek Email Kamu untuk melihat verifikasi kode OTP kamu ',
+        })
         response.status(200)
         return response
+
 
     } catch (err) {
         const response = res.json({
@@ -92,7 +106,7 @@ const userRegister = async (req, res) => {
         response.status(500)
         return response
     };
-}
+};
 
 const userLogin = async (req, res) => {
     try {
@@ -123,6 +137,16 @@ const userLogin = async (req, res) => {
             response.status(403);
             return response
         };
+
+        //if the email has not been verified
+        if (!data[0].verified) {
+            const response = res.json({
+                status: 'fail',
+                message: 'Gagal Login, Email Belum Diverifikasi ',
+            })
+            response.status(401);
+            return response
+        }
 
         //Create Access Token with data entered from user
         const accessToken = await createToken(data[0])
@@ -163,7 +187,12 @@ const getUser = async (req, res) => {
         });
 
         if (!data[0]) {
-            throw Boom.badRequest('Invalid Token')
+            const response = res.json({
+                status: 'fail',
+                message: `Gagal Get Users, ${err.message}`
+            })
+            response.status(400)
+            return response
         };
 
         const response = res.json({
@@ -197,7 +226,12 @@ const updateNamaLengkap = async (req, res) => {
         })
 
         if (!data[0]) {
-            throw Boom.badRequest('Invalid Token')
+            const response = res.json({
+                status: 'fail',
+                message: `Gagal Get Users, ${err.message}`
+            })
+            response.status(400)
+            return response
         }
 
         //Validate NamaLengkapSchema
@@ -251,7 +285,12 @@ const updatePassword = async (req, res) => {
         });
 
         if (!data[0]) {
-            throw Boom.badRequest('Invalid Token')
+            const response = res.json({
+                status: 'fail',
+                message: `Gagal Get Users, ${err.message}`
+            })
+            response.status(400)
+            return response
         };
 
         //validate Password with Schema

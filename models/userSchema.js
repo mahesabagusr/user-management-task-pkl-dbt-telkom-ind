@@ -1,4 +1,4 @@
-const joi = require('@hapi/joi')
+const joi = require('joi')
 const regex = /^(?=.*[a-z])(?=.*[A-Z])/
 
 const userSchema = joi.object().keys({
@@ -39,8 +39,18 @@ const namaLengkapShema = joi.object().keys({
     namaLengkap: joi.string().required().messages({
         'string.empty': 'Harap isi nama Lengkap Baru Kamu'
     })
-})
+});
+
+const otpSchema = joi.object().keys({
+    otp: joi.string().required().messages({
+        'string.empty': 'Harap isi Kode OTP Kamu'
+    }),
+    email: joi.string().email().required().messages({
+        'string.empty': 'Harap isi Email',
+
+    }),
+});
 
 module.exports = {
-    userSchema, passwordSchema, namaLengkapShema
+    userSchema, passwordSchema, namaLengkapShema, otpSchema
 }

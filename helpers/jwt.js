@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken')
-const Boom = require('@hapi/boom')
 require('dotenv').config({
     path: '.env'
 });
@@ -20,8 +19,13 @@ const validateToken = async (req, res) => {
         const token = authorization.split(' ')[1];
         const decode = await jwt.verify(token, process.env.SECRET_KEY)
         return decode;
-    } catch (e) {
-        throw Boom.badRequest('Invalid token');
+    } catch (err) {
+        const response = res.json({
+            status: 'fail',
+            message: `Gagal Get Users, ${err.message}`
+        })
+        response.status(400)
+        return response
     }
 }
 

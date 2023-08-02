@@ -1,14 +1,17 @@
 const express = require('express');
-const { homeStart, getUser, userRegister, userLogin, updateNamaLengkap, updatePassword, userLogout } = require('../controller/handler')
-const { validateToken } = require('../auth/jwt')
+const { homeStart, getUser, userRegister, userLogin, updateNamaLengkap, updatePassword, userLogout } = require('../controller/userController')
+const { verifyOtp, resendOtp } = require('../controller/otpController');
+const { validateToken } = require('../helpers/jwt')
 const router = express.Router()
 
 router.get('/', homeStart);
 router.post('/register', userRegister);
+router.post('/verify', verifyOtp);
+router.post('/resendotp', resendOtp);
 router.post('/login', userLogin);
 router.get('/users', validateToken, getUser);
 router.put('/users/changeFullname', validateToken, updateNamaLengkap);
 router.put('/users/changePassword', validateToken, updatePassword);
-router.put('/logout', validateToken, userLogout);
+router.put('/users/logout', validateToken, userLogout);
 
 module.exports = router;

@@ -1,0 +1,38 @@
+const nodemailer = require('nodemailer');
+const sequelize = require('sequelize');
+const crypto = require('crypto');
+
+const generateOtp = () => {
+    const otp = crypto.randomInt(11111, 99999).toString();
+    const expirationTime = Date.now() + 3600000;
+    return { otp, expirationTime };
+}
+
+const sendMail = async (email, otp) => {
+    try {
+        const transporter = await nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.GMAIL_MAIL,
+                pass: process.env.GMAIL_PASS
+            }
+        });
+
+        const mailOptions = {
+            from: process.env.GMAIL_MAIL,
+            to: email,
+            subject: 'Email OTP Verification',
+            text: `Your OTP Verification: ${otp}`
+        }
+
+        const result = await transporter.sendMail(mailOptions)
+        return result;
+
+    } catch (err) {
+        throw new Error(err.message)
+    }
+}
+
+
+
+module.exports = { sendMail, generateOtp };
