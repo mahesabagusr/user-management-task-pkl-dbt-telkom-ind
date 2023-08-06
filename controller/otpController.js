@@ -1,4 +1,5 @@
 const sequelize = require('../dbconfig/Db');
+const store = require('store');
 const { otpSchema } = require('../models/userSchema')
 const { sendMail, generateOtp } = require('../helpers/sendEmail');
 
@@ -17,12 +18,21 @@ const verifyOtp = async (req, res) => {
 
         const { email, otp } = req.body;
 
-        const [data] = await sequelize.query('SELECT * FROM users WHERE email = ?', {
-            replacements: [email]
-        });
+        const user = store.get('data')
+
+        console.log(user)
+
+        if (!user) {
+            const response = res.json({
+                status: 'fail',
+                message: 'Verifikasi Gagal, data tidak ada',
+            });
+            response.status(400)
+            return response
+        }
 
         //if email doesn't exist
-        if (!data) {
+        if (user.email !== email) {
             const response = res.json({
                 status: 'fail',
                 message: 'Verifikasi Gagal, Email tidak ditemukan',
@@ -31,18 +41,8 @@ const verifyOtp = async (req, res) => {
             return response
         }
 
-        //if otp code has been verified
-        if (data[0].verified) {
-            const response = res.json({
-                status: 'fail',
-                message: 'Verifikasi Gagal, Akun kamu sudah di verifikasi',
-            });
-            response.status(402)
-            return response
-        }
-
         //if otp code wrong
-        if (data[0].otp !== otp) {
+        if (user.otp !== otp) {
             const response = res.json({
                 status: 'fail',
                 message: 'Verifikasi Gagal, Kode OTP Salah',
@@ -54,7 +54,7 @@ const verifyOtp = async (req, res) => {
         const date = Date.now()
 
         //if otp code was expired
-        if (data[0].expiredDate < date) {
+        if (user.expirationTime < date) {
             const response = res.json({
                 status: 'fail',
                 message: 'Verifikasi Gagal, Kode OTP Kadaluarsa',
@@ -64,14 +64,14 @@ const verifyOtp = async (req, res) => {
         }
 
         //if success
-        const [update] = await sequelize.query('UPDATE users SET verified = ?', {
-            replacements: [true]
+        const [data, metadata] = await sequelize.query('INSERT INTO users (username, namaLengkap, email, password, signature, verified, otp, expiredDate, createdAt, updatedAt) VALUES (?,?,?,?,?,?,?,?,?,?)', {
+            replacements: [user.username, user.namaLengkap, user.email, user.password, user.signature, true, user.otp, user.expirationTime, user.createdAt, user.updatedAt]
         })
 
         const response = res.json({
             status: 'success',
             message: 'Verifikasi Berhasil, Silakkan masuk ke Menu Login',
-            metadata: update
+            metadata: metadata
         });
         response.status(200)
         return response
@@ -84,7 +84,6 @@ const verifyOtp = async (req, res) => {
         response.status(500)
         return response
     }
-
 }
 
 const resendOtp = async (req, res) => {

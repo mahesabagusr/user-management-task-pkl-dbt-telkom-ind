@@ -1,10 +1,11 @@
 const { createToken } = require('../helpers/jwt');
 const { userSchema, passwordSchema, namaLengkapShema } = require('../models/userSchema.js');
 const { sendMail, generateOtp } = require('../helpers/sendEmail')
+const { nanoid } = require('nanoid');
+const store = require('store')
 const sequelize = require('../dbconfig/Db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { nanoid } = require('nanoid');
 require('dotenv').config({
     path: '.env'
 });
@@ -67,8 +68,7 @@ const userRegister = async (req, res) => {
 
         //Generate OTP and send email 
         const { otp, expirationTime } = await generateOtp()
-        const success = sendMail(email, otp)
-
+        const success = await sendMail(email, otp)
 
         if (!success) {
             const response = res.json({
@@ -84,11 +84,11 @@ const userRegister = async (req, res) => {
         const updatedAt = createdAt;
         const signature = nanoid(4);
         const hashPassword = await bcrypt.hash(password, 10);
+        const verified = false;
 
-        const [result, metadata] = await sequelize.query('INSERT INTO users (username, namaLengkap, email, password, signature, verified, otp, expiredDate, createdAt, updatedAt) VALUES (?,?,?,?,?,?,?,?,?,?)',
-            {
-                replacements: [username, namaLengkap, email, hashPassword, signature, false, otp, expirationTime, createdAt, updatedAt],
-            });
+        store.set('data', {
+            username: username, namaLengkap: namaLengkap, email: email, password: hashPassword, signature: signature, verified: verified, otp: otp, expirationTime: expirationTime, createdAt: createdAt, updatedAt: updatedAt
+        })
 
         const response = res.json({
             status: 'success',

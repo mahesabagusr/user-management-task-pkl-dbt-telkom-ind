@@ -10,7 +10,7 @@ const generateOtp = () => {
 
 const sendMail = async (email, otp) => {
     try {
-        const transporter = await nodemailer.createTransport({
+        const transporter = nodemailer.createTransport({
             service: 'gmail',
             auth: {
                 user: process.env.GMAIL_MAIL,
