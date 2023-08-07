@@ -1,6 +1,7 @@
-const { createToken } = require('../helpers/jwt');
+const { createToken } = require('../middlewares/jwt');
 const { userSchema, passwordSchema, namaLengkapShema } = require('../models/userSchema.js');
 const { sendMail, generateOtp } = require('../helpers/sendEmail')
+const { date } = require('../helpers/date')
 const { nanoid } = require('nanoid');
 const store = require('store')
 const sequelize = require('../dbconfig/Db');
@@ -80,7 +81,7 @@ const userRegister = async (req, res) => {
         }
 
         //if success
-        const createdAt = new Date().toISOString();
+        const createdAt = date;
         const updatedAt = createdAt;
         const signature = nanoid(4);
         const hashPassword = await bcrypt.hash(password, 10);
@@ -150,6 +151,11 @@ const userLogin = async (req, res) => {
 
         //Create Access Token with data entered from user
         const accessToken = await createToken(data[0])
+        const activity = [`Login - ${date}`]
+
+        const [metadata] = await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
+            replacements: [activity, data[0].id]
+        })
 
         const response = res.json({
             status: 'success',
@@ -216,6 +222,18 @@ const getUser = async (req, res) => {
 
 const updateNamaLengkap = async (req, res) => {
     try {
+        //Validate NamaLengkapSchema
+        const { error, value } = namaLengkapShema.validate(req.body)
+
+        if (error) {
+            const response = res.json({
+                status: 'fail',
+                message: `Gagal Update Nama Lengkap, ${error.message}`
+            })
+            response.status(400)
+            return response
+        }
+
         //Decode Token to get Data
         const { authorization } = req.headers;
         const token = authorization.split(' ')[1];
@@ -228,31 +246,34 @@ const updateNamaLengkap = async (req, res) => {
         if (!data[0]) {
             const response = res.json({
                 status: 'fail',
-                message: `Gagal Get Users, ${err.message}`
+                message: `Gagal Update Nama Lengkap, ${err.message}`
             })
             response.status(400)
             return response
         }
 
-        //Validate NamaLengkapSchema
-        const { error, value } = namaLengkapShema.validate(req.body)
+        const { namaLengkap } = req.body
 
-        if (error) {
+        if (data[0].namaLengkap === namaLengkap) {
             const response = res.json({
                 status: 'fail',
-                message: `Gagal menambahkan Users, ${error.message}`
+                message: `Gagal Update Nama Lengkap, Nama Lengkap Lama dan baru sama`
             })
             response.status(400)
             return response
         }
 
         //if Success
-        const { namaLengkap } = req.body
-        const updatedAt = new Date().toISOString()
+        const updatedAt = date
+        const activity = [`Update Nama Lengkap - ${date}`]
 
         const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ?, updatedAt = ? WHERE id = ? AND signature = ?', {
             replacements: [namaLengkap, updatedAt, decode.id, decode.signature]
         })
+
+        await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
+            replacements: [activity, decode.id]
+        });
 
         const response = res.json({
             status: 'success',
@@ -270,11 +291,22 @@ const updateNamaLengkap = async (req, res) => {
         response.status(500)
         return response
     }
-
 };
 
 const updatePassword = async (req, res) => {
     try {
+        //validate Password with Schema
+        const { error, value } = passwordSchema.validate(req.body, { abortEarly: false })
+
+        if (error) {
+            const response = res.json({
+                status: 'fail',
+                message: `Gagal mengupdate Password, ${error.message}`
+            })
+            response.status(400)
+            return response
+        };
+
         //Decode Token to get Data
         const { authorization } = req.headers;
         const token = authorization.split(' ')[1];
@@ -293,20 +325,7 @@ const updatePassword = async (req, res) => {
             return response
         };
 
-        //validate Password with Schema
-        const { error, value } = passwordSchema.validate(req.body, { abortEarly: false })
-
-        if (error) {
-            const response = res.json({
-                status: 'fail',
-                message: `Gagal mengupdate Password, ${error.message}`
-            })
-            response.status(400)
-            return response
-        };
-
         const { password, newPassword, confirmPassword } = req.body;
-        const updatedAt = new Date().toISOString()
 
         //Compare Password with old Password
         const isValid = await bcrypt.compare(password, data[0].password);
@@ -332,10 +351,16 @@ const updatePassword = async (req, res) => {
 
         //if success
         const hashPassword = await bcrypt.hash(newPassword, 10)
+        const updatedAt = date
+        const activity = [`Update Password - ${date}`]
 
         const [metadata] = await sequelize.query('UPDATE users SET password = ?, updatedAt = ? WHERE id = ? AND signature = ? ', {
             replacements: [hashPassword, updatedAt, decode.id, decode.signature]
         })
+
+        await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
+            replacements: [activity, decode.id]
+        });
 
         const response = res.json({
             status: 'success',
@@ -355,6 +380,36 @@ const updatePassword = async (req, res) => {
     }
 }
 
+const getHistory = async (req, res) => {
+    try {
+        const { authorization } = req.headers;
+        const token = authorization.split(' ')[1];
+        const decode = jwt.verify(token, process.env.SECRET_KEY);
+
+        const [data] = await sequelize.query('SELECT * FROM history WHERE userId = ?', {
+            replacements: [decode.id]
+        })
+
+        const activities = data.map(item => item.activity);
+
+        const response = res.json({
+            status: 'success',
+            message: 'Berhasil Get Riwayat',
+            data: activities
+        })
+        response.status(200);
+        return response;
+
+    } catch (err) {
+        const response = res.json({
+            status: 'fail',
+            message: `Gagal Get Riwayat, ${err.message}`
+        })
+        response.status(500)
+        return response
+    }
+}
+
 const userLogout = async (req, res) => {
     try {
         const { authorization } = req.headers;
@@ -362,10 +417,15 @@ const userLogout = async (req, res) => {
         const decode = jwt.verify(token, process.env.SECRET_KEY);
 
         const signature = nanoid(6)
+        const activity = [`Logout - ${date}`]
 
         const [data] = await sequelize.query('UPDATE users SET signature = ? WHERE id = ?', {
             replacements: [signature, decode.id]
         })
+
+        await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
+            replacements: [activity, decode.id]
+        });
 
         if (data) {
             const response = res.json({
@@ -379,7 +439,7 @@ const userLogout = async (req, res) => {
     } catch (err) {
         const response = res.json({
             status: 'fail',
-            message: `Gagal Update Nama Lengkap, ${err.message}`
+            message: `Gagal Logout, ${err.message}`
         })
         response.status(500)
         return response
@@ -387,5 +447,5 @@ const userLogout = async (req, res) => {
 }
 
 module.exports = {
-    homeStart, getUser, userRegister, userLogin, updateNamaLengkap, updatePassword, userLogout
+    homeStart, getUser, userRegister, userLogin, updateNamaLengkap, updatePassword, userLogout, getHistory
 }

@@ -20,8 +20,6 @@ const verifyOtp = async (req, res) => {
 
         const user = store.get('data')
 
-        console.log(user)
-
         if (!user) {
             const response = res.json({
                 status: 'fail',

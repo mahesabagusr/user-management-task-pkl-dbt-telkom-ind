@@ -24,8 +24,7 @@ const init = async () => {
                 ? console.log('Successfully Connect to Dev Database')
                 : console.log('Successfully Connect to test Database')
         })
-        .catch((error) => { console.error('Failed to connect to the database:', error); })
-
+        .catch((err) => { console.error('Failed to connect to the database:', err); })
 
     const port = process.env.EXPRESS_PORT;
 

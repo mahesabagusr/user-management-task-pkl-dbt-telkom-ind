@@ -13,12 +13,12 @@ const createToken = (data) => {
     return accessToken;
 }
 
-const validateToken = async (req, res) => {
+const validateToken = async (req, res, next) => {
     try {
         const { authorization } = req.headers
         const token = authorization.split(' ')[1];
-        const decode = await jwt.verify(token, process.env.SECRET_KEY)
-        return decode;
+        const decode = jwt.verify(token, process.env.SECRET_KEY)
+        next();
     } catch (err) {
         const response = res.json({
             status: 'fail',
