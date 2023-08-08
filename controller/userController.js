@@ -81,14 +81,12 @@ const userRegister = async (req, res) => {
         }
 
         //if success
-        const createdAt = date;
-        const updatedAt = createdAt;
         const signature = nanoid(4);
         const hashPassword = await bcrypt.hash(password, 10);
         const verified = false;
 
         store.set('data', {
-            username: username, namaLengkap: namaLengkap, email: email, password: hashPassword, signature: signature, verified: verified, otp: otp, expirationTime: expirationTime, createdAt: createdAt, updatedAt: updatedAt
+            username: username, namaLengkap: namaLengkap, email: email, password: hashPassword, signature: signature, verified: verified, otp: otp, expirationTime: expirationTime
         })
 
         const response = res.json({
@@ -151,7 +149,7 @@ const userLogin = async (req, res) => {
 
         //Create Access Token with data entered from user
         const accessToken = await createToken(data[0])
-        const activity = [`Login - ${date}`]
+        const activity = 'Login'
 
         const [metadata] = await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
             replacements: [activity, data[0].id]
@@ -246,7 +244,7 @@ const updateNamaLengkap = async (req, res) => {
         if (!data[0]) {
             const response = res.json({
                 status: 'fail',
-                message: `Gagal Update Nama Lengkap, ${err.message}`
+                message: `Gagal Update Nama Lengkap, JWT Salah`
             })
             response.status(400)
             return response
@@ -264,11 +262,10 @@ const updateNamaLengkap = async (req, res) => {
         }
 
         //if Success
-        const updatedAt = date
-        const activity = [`Update Nama Lengkap - ${date}`]
+        const activity = 'Update Nama Lengkap'
 
-        const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ?, updatedAt = ? WHERE id = ? AND signature = ?', {
-            replacements: [namaLengkap, updatedAt, decode.id, decode.signature]
+        const [metadata] = await sequelize.query('UPDATE users SET namaLengkap = ? WHERE id = ? AND signature = ?', {
+            replacements: [namaLengkap, decode.id, decode.signature]
         })
 
         await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
@@ -351,11 +348,10 @@ const updatePassword = async (req, res) => {
 
         //if success
         const hashPassword = await bcrypt.hash(newPassword, 10)
-        const updatedAt = date
-        const activity = [`Update Password - ${date}`]
+        const activity = 'Update Password'
 
-        const [metadata] = await sequelize.query('UPDATE users SET password = ?, updatedAt = ? WHERE id = ? AND signature = ? ', {
-            replacements: [hashPassword, updatedAt, decode.id, decode.signature]
+        const [metadata] = await sequelize.query('UPDATE users SET password = ? WHERE id = ? AND signature = ? ', {
+            replacements: [hashPassword, decode.id, decode.signature]
         })
 
         await sequelize.query('INSERT INTO history (activity, userId) VALUES (?,?) ', {
@@ -386,11 +382,14 @@ const getHistory = async (req, res) => {
         const token = authorization.split(' ')[1];
         const decode = jwt.verify(token, process.env.SECRET_KEY);
 
-        const [data] = await sequelize.query('SELECT * FROM history WHERE userId = ?', {
+        const [data] = await sequelize.query('SELECT * FROM history WHERE userId = ? ORDER BY historyId DESC', {
             replacements: [decode.id]
         })
 
-        const activities = data.map(item => item.activity);
+        const activities = data.map(item => {
+            const data = { Activity: item.activity, UpdatedAt: item.updatedAt }
+            return data
+        });
 
         const response = res.json({
             status: 'success',
@@ -417,7 +416,7 @@ const userLogout = async (req, res) => {
         const decode = jwt.verify(token, process.env.SECRET_KEY);
 
         const signature = nanoid(6)
-        const activity = [`Logout - ${date}`]
+        const activity = 'Logout'
 
         const [data] = await sequelize.query('UPDATE users SET signature = ? WHERE id = ?', {
             replacements: [signature, decode.id]
