@@ -4,7 +4,7 @@ const { verifyOtp, resendOtp } = require('../controller/otpController');
 const { validateToken } = require('../middlewares/jwt')
 const router = express.Router()
 
-router.get('/', homeStart);
+router.get('/hello', homeStart);
 router.post('/register', userRegister);
 router.post('/verify', verifyOtp);
 router.post('/resendotp', resendOtp);

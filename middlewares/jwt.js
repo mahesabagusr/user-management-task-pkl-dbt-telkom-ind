@@ -17,14 +17,13 @@ const validateToken = async (req, res, next) => {
     try {
         const { authorization } = req.headers
         const token = authorization.split(' ')[1];
-        const decode = jwt.verify(token, process.env.SECRET_KEY)
+        jwt.verify(token, process.env.SECRET_KEY)
         next();
     } catch (err) {
-        const response = res.json({
+        const response = res.status(400).json({
             status: 'fail',
-            message: `Gagal Get Users, ${err.message}`
+            message: err.message
         })
-        response.status(400)
         return response
     }
 }

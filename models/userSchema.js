@@ -15,8 +15,24 @@ const userSchema = joi.object().keys({
     password: joi.string().min(6).regex(regex).required().messages({
         'string.empty': 'Harap isi Password',
         'string.min': 'Harap isi password minimal 6 karakter ',
+        'string.pattern.base': 'Harap Minimal satu huruf besar'
     })
 });
+
+const loginSchema = joi.object().keys({
+    username: joi.string().messages({
+        'string.empty': 'Harap isi Username'
+    }),
+    email: joi.string().email().messages({
+        'string.empty': 'Harap isi Email',
+
+    }),
+    password: joi.string().min(6).regex(regex).required().messages({
+        'string.empty': 'Harap isi Password',
+        'string.min': 'Harap isi password minimal 6 karakter ',
+        'string.pattern.base': 'Harap Minimal satu huruf besar'
+    })
+})
 
 const passwordSchema = joi.object().keys({
     password: joi.string().required().messages({
@@ -24,13 +40,11 @@ const passwordSchema = joi.object().keys({
     }),
     newPassword: joi.string().min(6).regex(regex).required().messages({
         'string.empty': 'Harap isi Password Baru Kamu',
-        'string.min': 'Harap isi password minimal 6 karakter ',
-        "string.pattern.base": "Harap isi minimal 1 huruf Besar"
+        'string.min': 'Harap isi password minimal 6 karakter',
+        'string.pattern.base': 'Harap isi minimal 1 huruf Besar'
     }),
-    confirmPassword: joi.string().min(6).regex(regex).valid(joi.ref("newPassword")).required().messages({
-        'string.empty': 'Harap isi Konfirmasi Password Kamu',
-        'string.min': 'Harap isi password minimal 6 karakter ',
-        'any.only': 'Password Konfirmasi Tidak cocok '
+    confirmPassword: joi.string().min(6).regex(regex).required().valid(joi.ref('newPassword')).messages({
+        'any.only': 'Password Konfirmasi Tidak cocok'
     })
 
 });
@@ -52,5 +66,5 @@ const otpSchema = joi.object().keys({
 });
 
 module.exports = {
-    userSchema, passwordSchema, namaLengkapShema, otpSchema
+    userSchema, passwordSchema, namaLengkapShema, otpSchema, loginSchema
 }
