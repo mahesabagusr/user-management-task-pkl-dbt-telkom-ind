@@ -14,11 +14,10 @@ const homeStart = (req, res) => {
     const url = process.env.EXPRESS_PORT; // Use the HapiUrl instance if required
 
     const response = res.status(200).json({
-        status: 'Success',
+        status: 'success',
         message: `Server Started at : ${url}`
     });
 
-    response.status(200);
     return response;
 };
 
@@ -208,7 +207,6 @@ const getUser = async (req, res) => {
                 namaLengkap: data[0].namaLengkap,
                 status: (data[0].verified ? 'verified' : 'unverified'),
                 createdAt: data[0].createdAt
-
             }
         });
         return response;
@@ -276,6 +274,7 @@ const updateNamaLengkap = async (req, res) => {
         const response = res.status(200).json({
             status: 'success',
             message: 'data berhasil Di Update',
+            data: metadata
         });
         return response;
 
@@ -375,19 +374,14 @@ const getHistory = async (req, res) => {
         const token = authorization.split(' ')[1];
         const decode = jwt.verify(token, process.env.SECRET_KEY);
 
-        const [data] = await sequelize.query('SELECT * FROM history WHERE userId = ? ORDER BY historyId DESC', {
+        const [data] = await sequelize.query('SELECT activity, updatedAt FROM history WHERE userId = ? ORDER BY historyId DESC', {
             replacements: [decode.id]
         })
-
-        const activities = data.map(item => {
-            const data = { Activity: item.activity, UpdatedAt: item.updatedAt }
-            return data
-        });
 
         const response = res.status(200).json({
             status: 'success',
             message: 'Berhasil Get Riwayat',
-            data: activities
+            data: data
         })
         return response;
 

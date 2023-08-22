@@ -19,6 +19,7 @@ const validateToken = async (req, res, next) => {
         const token = authorization.split(' ')[1];
         jwt.verify(token, process.env.SECRET_KEY)
         next();
+
     } catch (err) {
         const response = res.status(400).json({
             status: 'fail',

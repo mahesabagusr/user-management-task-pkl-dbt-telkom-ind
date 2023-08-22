@@ -10,7 +10,7 @@ const verifyOtp = async (req, res) => {
         if (error) {
             const response = res.status(400).json({
                 status: 'fail',
-                message: `Gagal Verifikasi Kode OTP, ${error.message}`
+                message: `Verifikasi Gagal, ${error.message}`
             })
             return response
         };
@@ -64,73 +64,68 @@ const verifyOtp = async (req, res) => {
         const response = res.status(200).json({
             status: 'success',
             message: 'Verifikasi Berhasil, Silakkan masuk ke Menu Login',
-            metadata: metadata
         });
         return response
 
     } catch (err) {
-        const response = res.status(500).json({
-            status: 'fail',
-            message: `Verifikasi Gagal, ${err.message}`,
-        });
-        return response
+        throw new Error(err)
     }
 }
 
-const resendOtp = async (req, res) => {
-    try {
-        const { email } = req.body;
-        const { otp, expirationTime } = generateOtp();
+// const resendOtp = async (req, res) => {
+//     try {
+//         const { email } = req.body;
+//         const { otp, expirationTime } = generateOtp();
 
-        const [data] = await sequelize.query('SELECT * FROM users WHERE email = ?', {
-            replacements: [email]
-        })
+//         const [data] = await sequelize.query('SELECT * FROM users WHERE email = ?', {
+//             replacements: [email]
+//         })
 
-        if (!data[0]) {
-            const response = res.status(403).json({
-                status: 'fail',
-                message: 'Resend OTP Gagal, Harap masukkan email yang benar ',
-            })
-            return response
-        }
+//         if (!data[0]) {
+//             const response = res.status(403).json({
+//                 status: 'fail',
+//                 message: 'Resend OTP Gagal, Harap masukkan email yang benar ',
+//             })
+//             return response
+//         }
 
-        if (data[0].verified) {
-            const response = res.status(200).json({
-                status: 'fail',
-                message: 'Verifikasi Gagal, Akun kamu sudah di verifikasi',
-            });
-            return response
-        }
+//         if (data[0].verified) {
+//             const response = res.status(200).json({
+//                 status: 'fail',
+//                 message: 'Verifikasi Gagal, Akun kamu sudah di verifikasi',
+//             });
+//             return response
+//         }
 
-        const result = await sendMail(email, otp)
+//         const result = await sendMail(email, otp)
 
-        if (!result) {
-            const response = res.status(502).json({
-                status: 'fail',
-                message: 'Resend OTP Gagal, Kode verifikasi gagal dikirim ',
-            })
-            return response
-        }
+//         if (!result) {
+//             const response = res.status(502).json({
+//                 status: 'fail',
+//                 message: 'Resend OTP Gagal, Kode verifikasi gagal dikirim ',
+//             })
+//             return response
+//         }
 
-        const [update] = await sequelize.query('UPDATE users SET otp = ?, expiredDate = ? WHERE email = ?', {
-            replacements: [otp, expirationTime, email]
-        })
+//         const [update] = await sequelize.query('UPDATE users SET otp = ?, expiredDate = ? WHERE email = ?', {
+//             replacements: [otp, expirationTime, email]
+//         })
 
-        const response = res.status(200).json({
-            status: 'success',
-            message: 'Resend OTP Berhasil, Cek Email Kamu untuk melihat verifikasi kode OTP kamu ',
-            metadata: update
-        });
-        return response
+//         const response = res.status(200).json({
+//             status: 'success',
+//             message: 'Resend OTP Berhasil, Cek Email Kamu untuk melihat verifikasi kode OTP kamu ',
+//             metadata: update
+//         });
+//         return response
 
-    } catch (err) {
-        const response = res.status(500).json({
-            status: 'fail',
-            message: `Resend OTP Gagal, ${err.message}`,
-        });
-        return response
-    }
+//     } catch (err) {
+//         const response = res.status(500).json({
+//             status: 'fail',
+//             message: `Resend OTP Gagal, ${err.message}`,
+//         });
+//         return response
+//     }
 
-}
+// }
 
-module.exports = { verifyOtp, resendOtp }
+module.exports = { verifyOtp }

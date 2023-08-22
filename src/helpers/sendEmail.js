@@ -7,8 +7,7 @@ const generateOtp = () => {
     const expirationTime = Date.now() + 3600000;
     return { otp, expirationTime };
 }
-
-const sendMail = async (email, otp) => {
+const sendMail = async (email, otp, next) => {
     try {
         const transporter = nodemailer.createTransport({
             service: 'gmail',

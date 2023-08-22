@@ -7,7 +7,7 @@ const router = express.Router()
 router.get('/hello', homeStart);
 router.post('/register', userRegister);
 router.post('/verify', verifyOtp);
-router.post('/resendotp', resendOtp);
+// router.post('/resendotp', resendOtp);
 router.post('/login', userLogin);
 router.get('/users', validateToken, getUser);
 router.put('/users/changeFullname', validateToken, updateNamaLengkap);
