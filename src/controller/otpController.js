@@ -1,6 +1,7 @@
-const sequelize = require('../dbconfig/Db');
+const sequelize = require('../config/Db');
 const store = require('store');
 const { otpSchema } = require('../models/userSchema')
+const { client } = require('../config/elasticSearch')
 const { sendMail, generateOtp } = require('../helpers/sendEmail');
 
 const verifyOtp = async (req, res) => {
@@ -61,6 +62,11 @@ const verifyOtp = async (req, res) => {
             replacements: [user.username, user.namaLengkap, user.email, user.password, user.signature, true, user.otp, user.expirationTime]
         })
 
+        // client.index({
+        //     index: 'users',
+        //     body: user
+        // })
+
         const response = res.status(200).json({
             status: 'success',
             message: 'Verifikasi Berhasil, Silakkan masuk ke Menu Login',
@@ -92,7 +98,7 @@ const verifyOtp = async (req, res) => {
 //         if (data[0].verified) {
 //             const response = res.status(200).json({
 //                 status: 'fail',
-//                 message: 'Verifikasi Gagal, Akun kamu sudah di verifikasi',
+//                 message: 'Resend OTP Gagal, Akun kamu sudah di verifikasi',
 //             });
 //             return response
 //         }

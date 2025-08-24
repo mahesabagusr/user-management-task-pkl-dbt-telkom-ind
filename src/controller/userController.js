@@ -2,8 +2,9 @@ const { createToken } = require('../middlewares/jwt');
 const { userSchema, passwordSchema, namaLengkapShema, loginSchema } = require('../models/userSchema.js');
 const { sendMail, generateOtp } = require('../helpers/sendEmail')
 const { nanoid } = require('nanoid');
+const { client } = require('../config/elasticSearch')
 const store = require('store')
-const sequelize = require('../dbconfig/Db');
+const sequelize = require('../config/Db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 require('dotenv').config({
@@ -11,7 +12,7 @@ require('dotenv').config({
 });
 
 const homeStart = (req, res) => {
-    const url = process.env.EXPRESS_PORT; // Use the HapiUrl instance if required
+    const url = process.env.EXPRESS_PORT;
 
     const response = res.status(200).json({
         status: 'success',
@@ -36,10 +37,10 @@ const userRegister = async (req, res) => {
 
         const { username, namaLengkap, email, password } = req.body;
 
-        //validation if Email exists
-        const [emailExist] = await sequelize.query('SELECT COUNT(*) as cnt FROM users WHERE email = ? ', {
-            replacements: [email]
-        });
+            //validation if Email exists
+            const [emailExist] = await sequelize.query('SELECT COUNT(*) as cnt FROM users WHERE email = ? ', {
+                replacements: [email]
+            });
 
         if (emailExist[0].cnt >= 1) {
             const response = res.status(409).json({

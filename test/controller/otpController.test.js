@@ -2,7 +2,7 @@ const chai = require('chai');
 const sinon = require('sinon');
 const expect = chai.expect;
 const store = require('store');
-const sequelize = require('../../src/dbconfig/Db');
+const sequelize = require('../../src/config/Db');
 const { sendMail, generateOtp } = require('../../src/helpers/sendEmail');
 const { verifyOtp } = require('../../src/controller/otpController');
 const { otpSchema } = require('../../src/models/userSchema')
@@ -135,7 +135,7 @@ describe('VerifyOtp API Tests', () => {
     it('should return fail if otp was expired', async () => {
 
         validateStub.returns({ error: null, value: {} })
-        storeStub.returns({email: 'mahesatesting@gmail.com', otp: '12345', expirationTime: Date.now() - 1000})
+        storeStub.returns({ email: 'mahesatesting@gmail.com', otp: '12345', expirationTime: Date.now() - 1000 })
         queryStub.resolves([])
 
         await verifyOtp(req, res)

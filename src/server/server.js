@@ -1,10 +1,10 @@
 const express = require('express');
 const router = require('../routes/routes');
-const sequelize = require('../dbconfig/Db');
+const sequelize = require('../config/Db');
+const  client  = require('../config/elasticSearch');
 require('dotenv').config({
     path: '.env'
 });
-
 
 const app = express();
 

@@ -8,8 +8,8 @@ const { faker } = require('@faker-js/faker')
 const jwtConfig = require('../../src/middlewares/jwt')
 const { homeStart, getUser, userRegister, userLogin, updateNamaLengkap, updatePassword, userLogout, getHistory } = require('../../src/controller/userController');
 const { userSchema, loginSchema, namaLengkapShema, passwordSchema } = require('../../src/models/userSchema');
-const {loginMock, getUserMock, getRiwayatMock} = require('../mock/userController.mock')
-const sequelize = require('../../src/dbconfig/Db');
+const { loginMock, getUserMock, getRiwayatMock } = require('../mock/userController.mock')
+const sequelize = require('../../src/config/Db');
 const userContoller = require('../../src/controller/userController');
 const sendEmail = require('../../src/helpers/sendEmail');
 
@@ -325,7 +325,7 @@ describe('UserLogin API Tests', async () => {
 
         await userLogin(req, res);
         const responseBody = res.json.firstCall.args[0];
-        const jwtToken = JSON.stringify(responseBody.data.jwt) 
+        const jwtToken = JSON.stringify(responseBody.data.jwt)
         store.set('jwtToken', jwtToken)
         expect(res.status.calledWith(200)).to.be.true;
         expect(res.json.calledOnce).to.be.true;

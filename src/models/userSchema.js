@@ -10,7 +10,6 @@ const userSchema = joi.object().keys({
     }),
     email: joi.string().email().required().messages({
         'string.empty': 'Harap isi Email',
-
     }),
     password: joi.string().min(6).regex(regex).required().messages({
         'string.empty': 'Harap isi Password',

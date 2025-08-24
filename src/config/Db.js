@@ -4,13 +4,13 @@ require('dotenv').config({
 });
 
 const sequelize = new Sequelize(
-    (process.env.NODE_ENV === 'test') ? process.env.MYSQL_TEST : process.env.MYSQL_DEV,
+    process.env.MYSQL_DEV,
     process.env.USER,
     process.env.PASSWORD, {
     host: process.env.HOST,
     port: process.env.PORT,
     dialect: 'mysql',
-    logging: false
+    // logging: false   
 })
 
 module.exports = sequelize
